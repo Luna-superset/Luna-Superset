@@ -58,6 +58,9 @@ interface SparklineCellProps {
   width?: number;
   yAxisBounds?: [number | undefined, number | undefined];
   sparkType?: SparkType;
+  color?: string;
+  strokeWidth?: number;
+  showPoints?: boolean;
 }
 
 const MARGIN = {
@@ -79,19 +82,23 @@ const SparklineCell = ({
   showYAxis = false,
   entries = [],
   sparkType = 'line',
+  color,
+  strokeWidth = 1,
+  showPoints = true,
 }: SparklineCellProps): ReactElement => {
   const theme = useTheme();
+  const finalSeriesColor = color || theme.colorText;
 
   const xyTheme = useMemo(
     () =>
       buildChartTheme({
         backgroundColor: `${theme.colorBgContainer}`,
-        colors: [`${theme.colorText}`],
+        colors: [`${finalSeriesColor}`],
         gridColor: `${theme.colorSplit}`,
         gridColorDark: `${theme.colorBorder}`,
         tickLength: 6,
       }),
-    [theme],
+    [theme, finalSeriesColor],
   );
 
   const validData = useMemo(
@@ -158,7 +165,7 @@ const SparklineCell = ({
         yScale={{
           ...yScaleConfig,
         }}
-        xScale={{ type: 'band', paddingInner: 0.5 }}
+        xScale={{ type: 'band', paddingInner: 0.5, paddingOuter: 0.1 }}
         theme={xyTheme}
       >
         {showYAxis && (
@@ -189,61 +196,66 @@ const SparklineCell = ({
           dataKey={dataKey}
           xAccessor={xAccessor}
           yAccessor={yAccessor}
+          {...(sparkType === 'line' || sparkType === 'area'
+            ? { strokeWidth: strokeWidth }
+            : {})}
         />
-        <Tooltip
-          glyphStyle={{ strokeWidth: 1 }}
-          showDatumGlyph
-          showVerticalCrosshair
-          snapTooltipToDatumX
-          snapTooltipToDatumY
-          verticalCrosshairStyle={{
-            stroke: theme.colorText,
-            strokeDasharray: '3 3',
-            strokeWidth: 1,
-          }}
-          renderTooltip={({ tooltipData }) => {
-            const idx = tooltipData?.datumByKey[dataKey]?.index;
+        {showPoints && (
+          <Tooltip
+            glyphStyle={{ strokeWidth: 1 }}
+            showDatumGlyph
+            showVerticalCrosshair
+            snapTooltipToDatumX
+            snapTooltipToDatumY
+            verticalCrosshairStyle={{
+              stroke: theme.colorText,
+              strokeDasharray: '3 3',
+              strokeWidth: 1,
+            }}
+            renderTooltip={({ tooltipData }) => {
+              const idx = tooltipData?.datumByKey[dataKey]?.index;
 
-            if (idx === undefined || !entries[idx]) {
-              return null;
-            }
+              if (idx === undefined || !entries[idx]) {
+                return null;
+              }
 
-            const value = data[idx] ?? 0;
-            const timeValue = entries[idx]?.time;
+              const value = data[idx] ?? 0;
+              const timeValue = entries[idx]?.time;
 
-            return (
-              <div
-                css={() => ({
-                  color: theme.colorText,
-                  padding: '8px',
-                })}
-              >
-                <strong
+              return (
+                <div
                   css={() => ({
                     color: theme.colorText,
-                    display: 'block',
-                    marginBottom: '4px',
+                    padding: '8px',
                   })}
                 >
-                  {formatNumber(numberFormat, value)}
-                </strong>
-                {timeValue && (
-                  <div
+                  <strong
                     css={() => ({
-                      color: theme.colorTextSecondary,
-                      fontSize: '12px',
+                      color: theme.colorText,
+                      display: 'block',
+                      marginBottom: '4px',
                     })}
                   >
-                    {formatTime(
-                      dateFormat,
-                      extendedDayjs.utc(timeValue).toDate(),
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          }}
-        />
+                    {formatNumber(numberFormat, value)}
+                  </strong>
+                  {timeValue && (
+                    <div
+                      css={() => ({
+                        color: theme.colorTextSecondary,
+                        fontSize: '12px',
+                      })}
+                    >
+                      {formatTime(
+                        dateFormat,
+                        extendedDayjs.utc(timeValue).toDate(),
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            }}
+          />
+        )}
       </XYChart>
       <style>
         {`
